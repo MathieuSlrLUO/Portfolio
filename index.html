@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mathieu Soulayrol – Portfolio</title>
+<meta name="description" content="Mathieu Soulayrol, ingénieur océanographe en génie côtier : drone et photogrammétrie, bathymétrie, modélisation numérique, récifs artificiels, restauration écologique, plongée scientifique.">
+<meta property="og:title" content="Mathieu Soulayrol – Ingénieur océanographe, génie côtier">
+<meta property="og:description" content="Portfolio immersif : du drone à la plongée scientifique, bathymétrie, modélisation numérique côtière, récifs artificiels, photogrammétrie sous-marine.">
+<meta property="og:image" content="https://mathieuslrluo.github.io/Portfolio/og.jpg">
+<meta property="og:url" content="https://mathieuslrluo.github.io/Portfolio/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE  : un ingénieur de terrain, direct, technique, la mer comme atelier.
+   IDEA   : un levé côtier complet, du ciel au fond : le défilement fait descendre la caméra
+            du drone aérien à la plage (modèle numérique), au drone bathymétrique, puis sous l'eau.
+   PICTURE: scène 3D plein écran (three.js) ; le contenu flotte en plaques sur la scène.
+   COLOUR : abysse #04141f, sable #f1dfb8, lagon #4fd1e0, signal orange #ff8a3d (drones, balises).
+   TYPE   : Space Grotesk (titres) + Inter (texte) ; mono seulement pour la jauge. */
+:root{color-scheme:dark;--abyss:#04141f;--sand:#f1dfb8;--lagoon:#4fd1e0;--signal:#ff8a3d;--foam:#f2f7f6;--mute:#a8c2c8;
+  --plate:rgba(4,20,31,.8);--line:rgba(79,209,224,.32);
+  --gl:max(20px,env(safe-area-inset-left,0px));--gr:max(20px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--abyss);color:var(--foam);font:17px/1.6 Inter,'Segoe UI',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--lagoon)}
+:focus-visible{outline:2px solid var(--sand);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head><body>
+
+<style>
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.no-webgl body{background:linear-gradient(180deg,#5aa7c0 0%,#2f7f95 32%,#0b3443 55%,#04141f 100%) fixed}
+.no-webgl #scene{display:none}
+.veil{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 50%,rgba(4,20,31,.45) 100%)}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding-left:var(--gl);padding-right:var(--gr)}
+.gauge{position:fixed;z-index:5;right:calc(14px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);height:min(56vh,420px);width:80px;pointer-events:none;font:500 .66rem 'JetBrains Mono',monospace}
+.gauge .rail{position:absolute;right:8px;top:0;bottom:0;width:1px;background:var(--line)}
+.gauge .tick{position:absolute;right:8px;width:9px;height:1px;background:var(--foam)}
+.gauge .tick span{position:absolute;right:15px;top:-.7em;white-space:nowrap;text-shadow:0 1px 6px #04141f}
+.gauge .mark{position:absolute;right:3px;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 4px rgba(255,138,61,.25)}
+.gauge .read{position:absolute;right:22px;margin-top:-1.45em;text-align:right;font-size:.8rem;white-space:nowrap;background:var(--plate);padding:.15em .5em}
+.gauge .read small{display:block;font-size:.6rem;color:var(--lagoon);letter-spacing:.1em}
+.hero{position:relative;z-index:1;padding-block:clamp(40px,9vh,110px) clamp(40px,8vh,90px)}
+.hero .intro{background:var(--plate);padding:clamp(18px,3vw,34px);border-left:2px solid var(--lagoon);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(24px,5vw,72px);align-items:center}
+.kick{display:inline-block;background:var(--plate);padding:.35em .75em;font-size:.85rem;color:var(--lagoon);font-weight:600}
+h1{font:700 clamp(2.8rem,7.2vw,5.6rem)/.95 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:.3em 0 .3em;color:var(--sand);text-shadow:0 6px 40px rgba(4,20,31,.6)}
+h1 em{font-style:normal;display:block;color:var(--foam)}
+.role{font:600 clamp(1.05rem,2.2vw,1.4rem)/1.35 'Space Grotesk',sans-serif;margin:0 0 1em;text-shadow:0 2px 14px rgba(4,20,31,.85)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1.5em;padding:0;list-style:none}
+.tags li{font-size:.8rem;padding:.4em .8em;border:1px solid var(--line);background:var(--plate)}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{font-weight:600;font-size:.9rem;text-decoration:none;padding:.8em 1.2em;min-height:44px;display:inline-flex;align-items:center;border:1px solid var(--lagoon);color:var(--abyss);background:var(--lagoon);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.btn.ghost{background:var(--plate);color:var(--lagoon)}
+.btn:hover{background:var(--sand);border-color:var(--sand);color:var(--abyss)}
+.portrait{margin:0;justify-self:center;width:min(100%,340px);aspect-ratio:1;border-radius:50%;padding:6px;background:conic-gradient(from 200deg,var(--lagoon),var(--signal),var(--sand),var(--lagoon));box-shadow:0 30px 70px rgba(0,0,0,.45)}
+.portrait img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;border:5px solid var(--abyss)}
+.vista{position:relative;z-index:1;min-height:70vh}
+.sec{position:relative;z-index:1;padding-block:clamp(30px,6vh,80px)}
+.sec .wrap{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(18px,3vw,40px)}
+.plate{grid-column:1/span 6;background:var(--plate);border-left:2px solid var(--lagoon);padding:clamp(20px,3vw,38px);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.sec.flip .plate{grid-column:7/span 6}
+.step{font-size:.85rem;font-weight:600;color:var(--signal)}
+h2{font:700 clamp(1.7rem,3.3vw,2.6rem)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.015em;margin:.3em 0 .35em;color:var(--sand);text-wrap:balance}
+h3{font:700 1.15rem/1.3 'Space Grotesk',sans-serif;margin:1.4em 0 .5em}
+.lead{color:var(--mute);margin:0 0 1em}
+.sec p{margin:0 0 1em;max-width:62ch}
+.sec ul{list-style:none;padding:0;margin:0;display:grid;gap:.5em}
+.sec li{position:relative;padding-left:1.5em}
+.sec li::before{content:"";position:absolute;left:0;top:.65em;width:.75em;height:1px;background:var(--lagoon)}
+.box{margin-top:1.4em;padding:1em 1.2em;border:1px solid var(--line);background:rgba(79,209,224,.07)}
+.box b{display:block;color:var(--lagoon);font-size:.85rem;margin-bottom:.35em}
+.box p{margin:0 0 .4em}.box p:last-child{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:.4em}
+.chips span{font-size:.78rem;padding:.25em .6em;border:1px solid var(--line);color:var(--foam)}
+.note{font-size:.8rem;color:var(--mute);margin-top:.8em!important}
+.screenzone{min-height:170vh}
+#sim{position:fixed;inset:0;z-index:3;opacity:0;pointer-events:none;background:#071a26}
+#sim video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.simcap{position:absolute;left:var(--gl);bottom:max(24px,env(safe-area-inset-bottom,0px));max-width:min(520px,calc(100% - 40px));background:var(--plate);border-left:2px solid var(--lagoon);padding:18px 22px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.simcap h2{font-size:clamp(1.4rem,2.6vw,2rem);margin:.2em 0 .3em}
+.simcap p{margin:0 0 .5em;font-size:.95rem}
+body [lang=en]{display:none}
+:root[data-lang=en] body [lang=en]{display:revert}
+:root[data-lang=en] body [lang=fr]{display:none}
+.langs{position:fixed;z-index:6;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));display:flex;gap:6px;background:var(--plate);padding:5px;border:1px solid var(--line)}
+.langs button{display:grid;place-items:center;width:44px;height:36px;padding:0;border:1px solid transparent;background:none;cursor:pointer;opacity:.55}
+.langs button[aria-pressed=true]{opacity:1;border-color:var(--lagoon)}
+.langs svg{display:block;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.contact{position:relative;z-index:1;padding-block:clamp(50px,10vh,120px)}
+.contact h2{font-size:clamp(2.2rem,6vw,4.2rem);text-shadow:0 4px 30px rgba(4,20,31,.85)}
+.lines{display:grid;gap:12px;max-width:660px}
+.line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--plate);border:1px solid var(--line);padding:.85em 1.1em}
+.line small{flex-basis:100%;color:var(--lagoon);font-weight:600}
+.line .val{font:500 clamp(.95rem,2.6vw,1.1rem) 'JetBrains Mono',monospace;user-select:all;overflow-wrap:anywhere}
+.copy{font:600 .8rem Inter,sans-serif;color:var(--lagoon);background:none;border:1px solid var(--lagoon);padding:.55em .9em;min-height:40px;cursor:pointer}
+.copy:hover{background:var(--lagoon);color:var(--abyss)}
+.foot{margin-top:2.5em;font-size:.78rem;color:var(--mute);background:var(--plate);display:inline-block;padding:.5em .8em}
+@media (max-width:860px){
+  body{font-size:16px}
+  .hero .wrap{grid-template-columns:minmax(0,1fr)}
+  .portrait{width:min(70vw,260px);justify-self:start;order:-1}
+  .vista{min-height:58vh}
+  .sec .wrap{grid-template-columns:minmax(0,1fr)}
+  .plate,.sec.flip .plate{grid-column:1}
+  .gauge{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:none;height:auto;width:auto}
+  .gauge .rail,.gauge .tick,.gauge .mark{display:none}
+  .gauge .read{position:static;margin:0;border:1px solid var(--line)}
+}
+</style>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<div class="gauge" aria-hidden="true">
+  <div class="rail"></div>
+  <div class="tick" style="top:0"><span>+30 m</span></div>
+  <div class="tick" style="top:66.7%"><span>0 m</span></div>
+  <div class="tick" style="top:100%"><span>−15 m</span></div>
+  <div class="mark" id="gMark" style="top:10%"></div>
+  <div class="read" id="gRead" style="top:10%"><small id="gLab">EN VOL</small><span id="gVal">+26 m</span></div>
+</div>
+
+<div class="langs" role="group" aria-label="Langue / Language">
+  <button type="button" data-set="fr" aria-label="Version française" title="Français"><svg viewBox="0 0 3 2" width="30" height="20" aria-hidden="true"><rect width="1" height="2" fill="#0055a4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ef4135"/></svg></button>
+  <button type="button" data-set="en" aria-label="English version" title="English"><svg viewBox="0 0 60 40" width="30" height="20" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0,0L60,40M60,0L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0L60,40M60,0L0,40" stroke="#c8102e" stroke-width="3"/><path d="M30,0V40M0,20H60" stroke="#fff" stroke-width="12"/><path d="M30,0V40M0,20H60" stroke="#c8102e" stroke-width="7"/></svg></button>
+</div>
+
+<div id="sim">
+  <video id="simv" muted playsinline loop preload="none" poster="palavas-poster.jpg" aria-label="Simulation de tempête à Palavas-les-Flots / Storm simulation at Palavas-les-Flots"><source src="palavas-tempete.mp4" type="video/mp4"></video>
+  <div class="simcap">
+    <div lang="fr">
+      <span class="step">Dans l’écran</span>
+      <h2>Tempête à Palavas-les-Flots</h2>
+      <p>Un modèle de vagues à résolution de phase : la houle de tempête se réfracte sur les fonds, se brise sur les brise-lames et les épis, puis déferle sur la plage et contre les digues du port.</p>
+      <p class="note">Simulation numérique, rendu 3D survolé.</p>
+    </div>
+    <div lang="en">
+      <span class="step">Inside the screen</span>
+      <h2>Storm at Palavas-les-Flots</h2>
+      <p>A phase-resolving wave model: storm waves refract over the seabed, break on the breakwaters and groynes, then surge up the beach and against the harbour walls.</p>
+      <p class="note">Numerical simulation, 3D flyover render.</p>
+    </div>
+  </div>
+</div>
+
+<!-- data-cam : position de la caméra (x y z) puis point visé (x y z) -->
+<header class="hero" data-cam="0 27 30 0 4 -8">
+  <div class="wrap">
+    <div class="intro">
+      <span class="kick">Portfolio</span>
+      <h1>Mathieu <em>Soulayrol</em></h1>
+      <div lang="fr">
+        <p class="role">Ingénieur océanographe · Génie côtier · Plongeur scientifique CAH I-B</p>
+        <ul class="tags">
+          <li>Drone &amp; photogrammétrie</li><li>Bathymétrie</li><li>Modélisation numérique</li>
+          <li>Récifs artificiels</li><li>Restauration écologique</li><li>Plongée scientifique</li>
+        </ul>
+        <div class="cta"><a class="btn" href="#contact">Me contacter</a><a class="btn ghost" href="#profil">Descendre ↓</a></div>
+      </div>
+      <div lang="en">
+        <p class="role">Oceanographic engineer · Coastal engineering · Scientific diver (CAH I-B)</p>
+        <ul class="tags">
+          <li>Drones &amp; photogrammetry</li><li>Bathymetry</li><li>Numerical modelling</li>
+          <li>Artificial reefs</li><li>Ecological restoration</li><li>Scientific diving</li>
+        </ul>
+        <div class="cta"><a class="btn" href="#contact">Get in touch</a><a class="btn ghost" href="#profil">Dive in ↓</a></div>
+      </div>
+    </div>
+    <figure class="portrait"><img src="portrait.jpg" width="560" height="560" alt="Mathieu Soulayrol"></figure>
+  </div>
+</header>
+
+<main>
+<section class="sec" id="profil" data-cam="0 24 27 0 4 -8">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Profil</span>
+    <h2>Un ingénieur côtier, du terrain à la donnée</h2>
+    <p class="lead">Master Génie côtier et dynamique littorale (Université de Montpellier) · D.U. Restauration écologique des petits fonds côtiers.</p>
+    <p>Près de quatre ans chez LINEUP OCEAN, bureau d’études et de R&amp;D en résilience côtière, où j’ai occupé un rôle de responsable technique et contribué au développement de l’entreprise. À la croisée de l’ingénierie, de la R&amp;D et de la gestion de projets, j’ai travaillé sur l’ensemble du cycle des projets : levés de terrain, suivis en mer, conception de récifs, modélisation, développement d’outils numériques, réponses aux appels d’offres et coordination avec les collectivités.</p>
+    <ul>
+      <li>Encadrement de nombreux stagiaires</li>
+      <li>Pilotage du projet ECOLAGON : 50 k€ de budget</li>
+      <li>Contribution au montage d’un projet européen LIFE retenu</li>
+      <li>Collaboration avec des collectivités du littoral méditerranéen, la SNCF et des laboratoires de recherche</li>
+    </ul>
+    <div class="box"><b>Boîte à outils</b>
+      <p>TELEMAC · Delft3D · XBeach · SWAN · Python · R · QGIS · HPC</p>
+      <p>Rhinoceros · Blender · AutoCAD · drone · DGPS · capteurs RBR</p>
+      <p>CAH classe I-B · PA40 · permis bateau côtier · permis B</p>
+    </div>
+   </div>
+   <div lang="en">
+    <span class="step">Profile</span>
+    <h2>A coastal engineer, from fieldwork to data</h2>
+    <p class="lead">MSc in Coastal Engineering and Coastal Dynamics (University of Montpellier) · University diploma in ecological restoration of shallow coastal habitats.</p>
+    <p>Nearly four years at LINEUP OCEAN, a coastal resilience consultancy and R&amp;D company, where I held a technical lead role and helped grow the business. Working across engineering, R&amp;D and project management, I covered the full project cycle: field surveys, monitoring at sea, reef design, modelling, development of digital tools, tender responses and coordination with local authorities.</p>
+    <ul>
+      <li>Supervised many interns</li>
+      <li>Led the ECOLAGON project: €50k budget</li>
+      <li>Contributed to a successful EU LIFE funding application</li>
+      <li>Worked with Mediterranean coastal authorities, SNCF (French railways) and research labs</li>
+    </ul>
+    <div class="box"><b>Toolbox</b>
+      <p>TELEMAC · Delft3D · XBeach · SWAN · Python · R · QGIS · HPC</p>
+      <p>Rhinoceros · Blender · AutoCAD · drones · DGPS · RBR sensors</p>
+      <p>CAH class I-B scientific diver · PA40 · coastal boat licence · driving licence</p>
+    </div>
+   </div>
+  </div></div>
+</section>
+
+<div class="vista" data-cam="10 17 8 0 6 -10"></div>
+
+<section class="sec flip" id="drone" data-cam="12 15 6 0 5 -10">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Vu du ciel</span>
+    <h2>Drone, photogrammétrie &amp; topographie</h2>
+    <p class="lead">Le drone survole la plage, chaque image devient un point du nuage, puis un modèle numérique de terrain.</p>
+    <ul>
+      <li>Levés drone et DGPS / GNSS pour suivre l’évolution des plages et du trait de côte</li>
+      <li>Topo-bathymétrie multisources pour l’Agglomération du Pays de l’Or (projet EGAM)</li>
+      <li>Modèles numériques de terrain, cartes réglementaires et traitements sous QGIS et Python</li>
+      <li>Mission CNRS à Maupiti (Polynésie) : un mois de terrain, MNT et carte interactive sur GeoServer pour le risque de submersion</li>
+    </ul>
+   </div>
+   <div lang="en">
+    <span class="step">From the sky</span>
+    <h2>Drones, photogrammetry &amp; topography</h2>
+    <p class="lead">The drone flies over the beach; every image becomes points in a cloud, then a digital terrain model.</p>
+    <ul>
+      <li>Drone and DGPS / GNSS surveys to track beach and shoreline change</li>
+      <li>Multi-source topo-bathymetry for the Pays de l’Or urban area (EGAM project)</li>
+      <li>Digital terrain models, regulatory maps and processing in QGIS and Python</li>
+      <li>CNRS mission in Maupiti (French Polynesia): a month of fieldwork, DTM and an interactive GeoServer map of flood risk</li>
+    </ul>
+   </div>
+  </div></div>
+</section>
+
+<div class="vista" data-cam="-1 5.4 2.5 2 2.4 -8"></div>
+
+<section class="sec" id="modelisation" data-cam="-1.5 4.4 1.5 1.5 2.2 -8">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Sur la plage</span>
+    <h2>Modélisation numérique côtière</h2>
+    <p class="lead">Un modèle numérique, c’est la mer dans un ordinateur.</p>
+    <p>On simule la houle, les courants, les niveaux d’eau et le transport de sable sur un maillage du littoral. Le modèle permet de prévoir ce que fera une tempête, de cartographier la submersion, de comprendre l’érosion et de tester un ouvrage ou une solution fondée sur la nature avant de le construire.</p>
+    <h3>Projets</h3>
+    <ul>
+      <li>EGAM (Pays de l’Or) : submersion et efficacité des ouvrages selon des scénarios climatiques (XBeach, TELEMAC)</li>
+      <li>EMBRUNS (SNCF) : faisabilité et modélisation multi-scénarios pour protéger des voies ferrées</li>
+      <li>BIOMIM’4SHORE : modèle hydro-sédimentaire grande échelle et plans d’instrumentation</li>
+      <li>SURFREEF (Palavas-les-Flots) : modèle hydro-morphodynamique et plan de suivi</li>
+    </ul>
+   </div>
+   <div lang="en">
+    <span class="step">On the beach</span>
+    <h2>Coastal numerical modelling</h2>
+    <p class="lead">A numerical model is the sea inside a computer.</p>
+    <p>We simulate waves, currents, water levels and sand transport on a mesh of the coastline. The model shows what a storm will do, maps flooding, explains erosion and lets us test a structure or a nature-based solution before building it.</p>
+    <h3>Projects</h3>
+    <ul>
+      <li>EGAM (Pays de l’Or): coastal flooding and performance of protection structures under climate scenarios (XBeach, TELEMAC)</li>
+      <li>EMBRUNS (SNCF): feasibility study and multi-scenario modelling to protect coastal railway lines</li>
+      <li>BIOMIM’4SHORE: large-scale hydro-sedimentary model and instrumentation plans</li>
+      <li>SURFREEF (Palavas-les-Flots): hydro-morphodynamic model and monitoring plan</li>
+    </ul>
+   </div>
+    <div class="chips"><span>TELEMAC-MASCARET</span><span>Delft3D</span><span>XBeach</span><span>SWAN</span><span>HPC</span><span>Python</span></div>
+  </div></div>
+</section>
+
+<div class="vista screenzone" id="ecran" data-cam="2 2.8 -6.5 3 2.4 -7.5"></div>
+
+<div class="vista" data-cam="12 3.2 24 0 -.5 10"></div>
+
+<section class="sec flip" id="bathymetrie" data-cam="13 2.6 25 0 -1 10">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Sur l’eau</span>
+    <h2>Bathymétrie &amp; instrumentation</h2>
+    <p class="lead">Le drone de surface balaie le fond au sondeur : chaque passage dessine une bande de profondeurs.</p>
+    <ul>
+      <li>Pilotage de ROV de surface pour des levés bathymétriques</li>
+      <li>Relevés bathymétriques et plans de suivi hydro-morphodynamiques (SURFREEF, BIOMIM’4SHORE)</li>
+      <li>Déploiement et entretien de capteurs RBR : houle, pression, température</li>
+      <li>Positionnement DGPS, préparation des campagnes, autorisations, sécurité en mer</li>
+      <li>Bancarisation et analyse des données sous Python et QGIS, restitution aux maîtres d’ouvrage</li>
+    </ul>
+   </div>
+   <div lang="en">
+    <span class="step">On the water</span>
+    <h2>Bathymetry &amp; instrumentation</h2>
+    <p class="lead">The surface drone sweeps the seabed with its echosounder: each pass draws a swath of depths.</p>
+    <ul>
+      <li>Piloting surface ROVs for bathymetric surveys</li>
+      <li>Bathymetric surveys and hydro-morphodynamic monitoring plans (SURFREEF, BIOMIM’4SHORE)</li>
+      <li>Deploying and maintaining RBR sensors: waves, pressure, temperature</li>
+      <li>DGPS positioning, survey planning, permits and safety at sea</li>
+      <li>Data management and analysis in Python and QGIS, reporting to clients</li>
+    </ul>
+   </div>
+  </div></div>
+</section>
+
+<div class="vista" data-cam="5 -3 34 0 -7 22"></div>
+
+<section class="sec" id="recifs" data-cam="4 -4.5 33 -1 -7.5 23">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Sous l’eau</span>
+    <h2>Récifs artificiels</h2>
+    <p class="lead">Des modules qui protègent la côte et accueillent la vie.</p>
+    <h3>ECOLAGON : récifs biomimétiques imprimés en 3D</h3>
+    <ul>
+      <li>Modules en mortier coquillier (poudre de coquilles d’huîtres) imprimés en 3D</li>
+      <li>Essais en canal à houle, puis test in situ instrumenté ; budget de 50 k€</li>
+      <li>Conception et CAO sous Rhinoceros, Blender et AutoCAD</li>
+      <li>État zéro écologique et suivis ichtyologiques sur récifs artificiels, en plongée</li>
+    </ul>
+    <h3>SURFREEF : récif artificiel à Palavas-les-Flots</h3>
+    <ul>
+      <li>Modèle hydro-morphodynamique du récif et de la plage</li>
+      <li>Plan de suivi, relevés bathymétriques et cartographies réglementaires</li>
+    </ul>
+    <h3>Matériaux biosourcés</h3>
+    <p>Mortier coquillier, bois : des structures qui se fondent dans l’écosystème et servent d’habitat dès leur immersion.</p>
+   </div>
+   <div lang="en">
+    <span class="step">Underwater</span>
+    <h2>Artificial reefs</h2>
+    <p class="lead">Modules that protect the coast and welcome marine life.</p>
+    <h3>ECOLAGON: 3D-printed biomimetic reefs</h3>
+    <ul>
+      <li>3D-printed modules made of shell-based mortar (crushed oyster shells)</li>
+      <li>Wave flume tests, then an instrumented field trial; €50k budget</li>
+      <li>Design and CAD in Rhinoceros, Blender and AutoCAD</li>
+      <li>Ecological baseline (state zero) and ichthyological surveys on artificial reefs, by diving</li>
+    </ul>
+    <h3>SURFREEF: artificial reef at Palavas-les-Flots</h3>
+    <ul>
+      <li>Hydro-morphodynamic model of the reef and the beach</li>
+      <li>Monitoring plan, bathymetric surveys and regulatory maps</li>
+    </ul>
+    <h3>Bio-based materials</h3>
+    <p>Shell mortar, timber: structures that blend into the ecosystem and become habitat as soon as they are deployed.</p>
+   </div>
+  </div></div>
+</section>
+
+<div class="vista" data-cam="17.5 -2.6 30.5 13 -6.2 21"></div>
+
+<section class="sec flip" id="plongee" data-cam="17.5 -3.4 29.5 13.2 -6.8 21.5">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Au fond</span>
+    <h2>Plongée scientifique &amp; mesures</h2>
+    <p class="lead">Scaphandrier scientifique CAH classe I mention B · PA40 : je calibre les instruments, fabrique leurs structures d’accueil et mets en place les outils de mesure de l’océan.</p>
+    <ul>
+      <li>Mise en place de bouées houlographiques : hauteur, période et direction de la houle</li>
+      <li>Déploiement de structures de mesure au fond : ADCP pour les courants, capteurs RBR pour la pression, la houle et la température</li>
+      <li>Entretien, récupération des instruments et bancarisation des données</li>
+      <li>Niveau 1 passé à Raiatea, en Polynésie française</li>
+      <li>Permis bateau côtier, à l’aise en mer et en équipe</li>
+    </ul>
+   </div>
+   <div lang="en">
+    <span class="step">On the seabed</span>
+    <h2>Scientific diving &amp; ocean measurements</h2>
+    <p class="lead">CAH class I-B scientific diver · PA40: I calibrate instruments, build their mounting frames and deploy ocean measurement systems.</p>
+    <ul>
+      <li>Deploying wave buoys: wave height, period and direction</li>
+      <li>Installing seabed measurement frames: ADCPs for currents, RBR sensors for pressure, waves and temperature</li>
+      <li>Instrument maintenance and recovery, data management</li>
+      <li>First diving level obtained in Raiatea, French Polynesia</li>
+      <li>Coastal boat licence, at ease at sea and in a team</li>
+    </ul>
+   </div>
+  </div></div>
+</section>
+
+<div class="vista" data-cam="-15.5 -2.4 20 -7 -4.8 19.5"></div>
+
+<section class="sec flip" id="photogrammetrie" data-cam="-14.5 -2.9 19.2 -7 -5 19.3">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Où je vais</span>
+    <h2>Photogrammétrie sous-marine &amp; ROV</h2>
+    <p class="lead">Le domaine dans lequel je veux me spécialiser.</p>
+    <p>La photogrammétrie transforme des centaines de photos en un modèle 3D mesurable d’un corail, d’un récif ou d’un ouvrage. Avec un ROV, on répète ces relevés plus profond, plus longtemps et sans plongeur à l’eau.</p>
+    <ul>
+      <li>Une base solide : drone et photogrammétrie aérienne, CAO 3D (Rhinoceros, Blender), suivi de récifs artificiels</li>
+      <li>Déjà pilote de ROV de surface pour des levés bathymétriques</li>
+      <li>Plongeur scientifique CAH I-B pour réaliser les prises de vue</li>
+    </ul>
+    <div class="box"><b>Objectif</b>
+      <p>Suivre la croissance des coraux et la colonisation des récifs artificiels par photogrammétrie, et développer l’usage du ROV pour l’inspection et le suivi des ouvrages côtiers.</p>
+    </div>
+   </div>
+   <div lang="en">
+    <span class="step">Where I’m heading</span>
+    <h2>Underwater photogrammetry &amp; ROVs</h2>
+    <p class="lead">The field I want to specialise in.</p>
+    <p>Photogrammetry turns hundreds of photos into a measurable 3D model of a coral, a reef or a structure. With an ROV, these surveys can be repeated deeper, for longer and without a diver in the water.</p>
+    <ul>
+      <li>A solid base: drones and aerial photogrammetry, 3D CAD (Rhinoceros, Blender), artificial reef monitoring</li>
+      <li>Already a surface ROV pilot for bathymetric surveys</li>
+      <li>CAH I-B scientific diver, able to take the images myself</li>
+    </ul>
+    <div class="box"><b>Goal</b>
+      <p>Monitor coral growth and the colonisation of artificial reefs with photogrammetry, and develop ROV use for inspecting and monitoring coastal structures.</p>
+    </div>
+   </div>
+  </div></div>
+</section>
+
+<div class="vista" data-cam="2 -2.4 30 4 -6.2 18"></div>
+
+<section class="sec" id="restauration" data-cam="2 -2.7 29 4.5 -6.4 18">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Restauration</span>
+    <h2>Herbiers &amp; forêts d’algues</h2>
+    <p class="lead">Replanter les petits fonds, puis suivre leur reprise : la suite que je veux donner à mon parcours.</p>
+    <ul>
+      <li>D.U. Restauration écologique des petits fonds côtiers (Université de Montpellier)</li>
+      <li>Solutions fondées sur la nature pour l’adaptation du trait de côte, déjà au cœur de mes projets de récifs</li>
+    </ul>
+    <div class="box"><b>Ce que je veux faire</b>
+      <p>Participer à des chantiers de transplantation d’herbiers et de restauration des forêts d’algues : quadrats de plantation, suivis de reprise, protocoles de terrain. Mes compétences de plongeur scientifique et de suivi en mer sont prêtes pour ça.</p>
+    </div>
+   </div>
+   <div lang="en">
+    <span class="step">Restoration</span>
+    <h2>Seagrass &amp; kelp forests</h2>
+    <p class="lead">Replanting shallow seabeds and monitoring their recovery: where I want to take my career next.</p>
+    <ul>
+      <li>University diploma in ecological restoration of shallow coastal habitats (University of Montpellier)</li>
+      <li>Nature-based solutions for shoreline adaptation, already at the heart of my reef projects</li>
+    </ul>
+    <div class="box"><b>What I want to do</b>
+      <p>Join seagrass transplantation and kelp forest restoration projects: planting quadrats, recovery monitoring, field protocols. My scientific diving and at-sea monitoring skills are ready for it.</p>
+    </div>
+   </div>
+  </div></div>
+</section>
+
+<div class="vista" data-cam="-2 1.2 42 -10 .6 26"></div>
+
+<section class="sec flip" id="large" data-cam="-1 2.6 43 -10.5 1.8 26">
+  <div class="wrap"><div class="plate">
+   <div lang="fr">
+    <span class="step">Retour en surface</span>
+    <h2>Au large : 2 000 milles à la voile</h2>
+    <p class="lead">Année de césure, d’octobre 2025 à 2026.</p>
+    <p>Environ 2 000 milles nautiques, soit près de 3 700 km parcourus à la voile : Antibes, Ibiza, Tanger et les Canaries, puis un aller-retour entre Saint-Martin et la Martinique. Vie à bord, quarts de nuit, météo, navigation et manœuvres : de quoi être à l’aise en mer, en équipage, plusieurs jours d’affilée.</p>
+    <p>J’ai ensuite poursuivi par un voyage à pied, sac sur le dos, en Amérique centrale et du Sud, le long du Pacifique, en effectuant des volontariats en protection de l’environnement.</p>
+    <div class="box"><b>SEANATURA</b>
+      <p>Quand l’océan rencontre l’école : un laboratoire marin itinérant, monté avec Alice, biologiste marine. Douze ateliers construits autour d’une énigme, un van-labo et des sorties en mer, pour faire toucher la mer aux élèves de 6 à 16 ans.</p>
+      <p><a href="https://mathieuslrluo.github.io/SEANATURA/">Découvrir SEANATURA</a></p>
+    </div>
+   </div>
+   <div lang="en">
+    <span class="step">Back to the surface</span>
+    <h2>Offshore: 2,000 miles under sail</h2>
+    <p class="lead">Gap year, October 2025 to 2026.</p>
+    <p>About 2,000 nautical miles, nearly 3,700 km, under sail: Antibes, Ibiza, Tangier and the Canary Islands, then a round trip between Saint-Martin and Martinique. Life aboard, night watches, weather, navigation and boat handling: comfortable at sea, as part of a crew, for days on end.</p>
+    <p>I then carried on travelling on foot, backpack on, through Central and South America along the Pacific coast, volunteering on environmental protection projects.</p>
+    <div class="box"><b>SEANATURA</b>
+      <p>When the ocean meets the classroom: a travelling marine lab created with Alice, a marine biologist. Twelve workshops built around a mystery, a van-lab and boat trips, to bring the sea to pupils aged 6 to 16.</p>
+      <p><a href="https://mathieuslrluo.github.io/SEANATURA/">Discover SEANATURA</a></p>
+    </div>
+   </div>
+  </div></div>
+</section>
+</main>
+
+<footer class="contact" id="contact" data-cam="-22 3.2 44 -19 1.6 25">
+  <div class="wrap">
+    <span class="kick">Contact</span>
+    <div lang="fr"><h2>Travaillons ensemble</h2>
+    <p class="role">Disponible immédiatement · mobile en France et à l’étranger</p></div>
+    <div lang="en"><h2>Let’s work together</h2>
+    <p class="role">Available now · open to positions in France and abroad</p></div>
+    <div class="lines">
+      <div class="line"><small>E-mail</small><span class="val" id="vMail">mathieu.soulayrol@gmail.com</span><button class="copy" type="button" data-copy="vMail">Copier</button></div>
+      <div class="line"><small><span lang="fr">Téléphone</span><span lang="en">Phone</span></small><span class="val" id="vTel">+33 7 55 68 96 55</span><button class="copy" type="button" data-copy="vTel">Copier</button></div>
+      <div class="line"><small><span lang="fr">Mes travaux</span><span lang="en">My work</span></small><a class="val" href="https://claude.ai/artifact/YH8dcqBFAqcXmsbbAVZeek"><span lang="fr">Projets et réalisations</span><span lang="en">Projects</span></a><a class="val" href="https://swell.studio-pixel.co/">swell.studio-pixel.co</a></div>
+    </div>
+    <p class="foot"><span lang="fr">Scène 3D illustrative : drones, ROV, récifs, corail et herbiers sont dessinés, pas filmés.</span><span lang="en">Illustrative 3D scene: drones, ROV, reefs, coral and seagrass are drawn, not filmed.</span></p>
+  </div>
+</footer>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, root=document.documentElement;
+
+/* ---- étapes de caméra ---- */
+const anchors=[...document.querySelectorAll('[data-cam]')].map(el=>({el,v:el.dataset.cam.trim().split(/\s+/).map(Number),y:0}));
+function measure(){anchors.forEach(a=>{const r=a.el.getBoundingClientRect();a.y=r.top+scrollY+r.height/2;});}
+let target=anchors[0].v.slice();
+function computeTarget(){
+  const c=scrollY+innerHeight/2,n=anchors.length;
+  if(c<=anchors[0].y){target=anchors[0].v.slice();return;}
+  if(c>=anchors[n-1].y){target=anchors[n-1].v.slice();return;}
+  let i=0;for(;i<n-1;i++)if(c<anchors[i+1].y)break;
+  const a=anchors[i],b=anchors[i+1];let t=(c-a.y)/Math.max(1,b.y-a.y);t=t*t*(3-2*t);
+  for(let k=0;k<6;k++)target[k]=a.v[k]+(b.v[k]-a.v[k])*t;
+}
+
+/* ---- jauge ---- */
+const gMark=document.getElementById('gMark'),gRead=document.getElementById('gRead'),gVal=document.getElementById('gVal'),gLab=document.getElementById('gLab');
+function updateGauge(y){
+  const alt=Math.max(-15,Math.min(30,y)), pos=(30-alt)/45*100;
+  gMark.style.top=pos+'%'; gRead.style.top=innerWidth>860?pos+'%':'';
+  const r=Math.round(alt); gVal.textContent=(r>0?'+':r<0?'−':'')+Math.abs(r)+' m';
+  gLab.textContent=LANG==='en'?(r>8?'IN FLIGHT':r<-1?'DIVING':'SEA LEVEL'):(r>8?'EN VOL':r<-1?'EN PLONGÉE':'NIVEAU DE LA MER');
+}
+
+/* ---- copier ---- */
+document.querySelectorAll('.copy').forEach(btn=>btn.addEventListener('click',()=>{
+  const el=document.getElementById(btn.dataset.copy),txt=el.textContent.trim();
+  const fb=()=>{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent=LANG==='en'?'Selected':'Sélectionné';};
+  try{navigator.clipboard.writeText(txt).then(()=>{btn.textContent=LANG==='en'?'Copied':'Copié';},fb);}catch(e){fb();}
+  setTimeout(()=>{btn.textContent=LANG==='en'?'Copy':'Copier';},2200);
+}));
+
+/* ---- langue ---- */
+let LANG='fr';
+function setLang(l){
+  LANG=l==='en'?'en':'fr';root.dataset.lang=LANG;root.lang=LANG;
+  document.querySelectorAll('.langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===LANG?'true':'false'));
+  document.querySelectorAll('.copy').forEach(b=>{b.textContent=LANG==='en'?'Copy':'Copier';});
+  try{localStorage.setItem('ms-lang',LANG);}catch(e){}
+  measure();
+}
+{let saved=null;try{saved=localStorage.getItem('ms-lang');}catch(e){}
+ setLang(location.hash==='#en'?'en':(saved||'fr'));}
+document.querySelectorAll('.langs button').forEach(b=>b.addEventListener('click',()=>{setLang(b.dataset.set);computeTarget();}));
+
+measure();computeTarget();
+
+/* ---- scène 3D ---- */
+const canvas=document.getElementById('scene');let renderer=null;
+try{ if(!window.THREE)throw 0; renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); }
+catch(e){
+  root.classList.add('no-webgl'); updateGauge(target[1]);
+  addEventListener('scroll',()=>{computeTarget();updateGauge(target[1]);},{passive:true}); addEventListener('resize',measure);
+}
+if(renderer){
+const T=THREE, small=innerWidth<700, dpr=Math.min(devicePixelRatio||1,2);
+renderer.setPixelRatio(dpr);
+const scene=new T.Scene();
+const horizon=new T.Color(0x8cc6d6), deepCol=new T.Color(0x05283a), bg=new T.Color();
+scene.fog=new T.FogExp2(0x8cc6d6,.008);
+const cam=new T.PerspectiveCamera(55,1,.1,500);
+const SUN=new T.Vector3(-.4,.45,-.8).normalize();
+scene.add(new T.HemisphereLight(0xeaf7ff,0x4a5a50,.72));
+const dl=new T.DirectionalLight(0xfff0d0,.7);dl.position.set(-40,50,-30);scene.add(dl);
+const fl=new T.DirectionalLight(0xbfe9f0,.4);fl.position.set(20,30,40);scene.add(fl);
+const mat=c=>new T.MeshPhongMaterial({color:c,flatShading:true,shininess:8});
+function mesh(g,c,x,y,z,p){const m=new T.Mesh(g,typeof c==='number'?mat(c):c);m.position.set(x||0,y||0,z||0);(p||scene).add(m);return m;}
+const waveH=(x,z,t)=>.22*Math.sin(x*.16+t*.9)+.14*Math.sin(z*.23+t*1.2)+.26*Math.sin((x+z)*.07+t*.5);
+
+/* relief : plage (z<0), avant-côte et fond (z>0) */
+function H(x,z){
+  let h=z<0?Math.min(.6-.14*z,3.4)+1.8*Math.exp(-(((z+27)/3)**2)):.6-.14*z-.012*z*z+.9*Math.exp(-(((z-9)/2.2)**2));
+  h=Math.max(h,-13);
+  return h+.15*Math.sin(x*.3)*Math.cos(z*.21)+.07*Math.sin(x*1.1+z*.7);
+}
+
+/* ciel */
+const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
+  uniforms:{uTop:{value:new T.Color(0x2e7fa8)},uHor:{value:horizon.clone()},uSun:{value:SUN},uLow:{value:new T.Color()}},
+  vertexShader:'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 uTop;uniform vec3 uHor;uniform vec3 uSun;uniform vec3 uLow;varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=mix(uHor,uTop,pow(max(d.y,0.),.55));float s=max(dot(d,uSun),0.);c+=vec3(1.,.9,.7)*(pow(s,12.)*.25+pow(s,1500.));c=mix(uLow,c,smoothstep(-.02,.02,d.y));gl_FragColor=vec4(c,1.);}'});
+const sky=new T.Mesh(new T.SphereGeometry(450,24,16),skyMat);scene.add(sky);
+
+/* terrain */
+(function(){
+  const NX=small?110:170,NZ=small?90:140,X0=-90,X1=90,Z0=-70,Z1=70,pos=[],col=[],idx=[],c=new T.Color();
+  const dune=new T.Color(0x7fa060),dry=new T.Color(0xdcc58f),wet=new T.Color(0xc8ad7c),sub=new T.Color(0xb7a57c),deep=new T.Color(0x56786f);
+  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){
+    const x=X0+(X1-X0)*i/NX,z=Z0+(Z1-Z0)*j/NZ,y=H(x,z);pos.push(x,y,z);
+    if(y>2.9&&z<-18)c.copy(dry).lerp(dune,Math.min(1,(y-2.9)/1.2));
+    else if(y>.35)c.copy(dry);else if(y>-.4)c.copy(wet);else c.copy(sub).lerp(deep,Math.min(1,-y/11));
+    c.offsetHSL(0,0,(Math.sin(x*3.1+z*2.3)*.5+.5)*.03);col.push(c.r,c.g,c.b);
+  }
+  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,d=a+NX+1,e=d+1;idx.push(a,d,b,b,d,e);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  scene.add(new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:4})));
+})();
+
+/* mer */
+const SEG=small?110:180,SP=320,sp=new Float32Array((SEG+1)*(SEG+1)*3),si=[];let k=0;
+for(let iz=0;iz<=SEG;iz++)for(let ix=0;ix<=SEG;ix++){sp[k++]=(ix/SEG-.5)*SP;sp[k++]=0;sp[k++]=(iz/SEG)*SP-40;}
+for(let iz=0;iz<SEG;iz++)for(let ix=0;ix<SEG;ix++){const a=iz*(SEG+1)+ix,b=a+1,c=a+SEG+1,d=c+1;si.push(a,c,b,b,c,d);}
+const seaGeo=new T.BufferGeometry();seaGeo.setAttribute('position',new T.BufferAttribute(sp,3));seaGeo.setIndex(si);
+const seaMat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,
+  uniforms:{uTime:{value:0},uDeep:{value:new T.Color(0x0d5a73)},uShal:{value:new T.Color(0x3fb7c0)},uSky:{value:new T.Color(0xbfe3ec)},uSun:{value:SUN},uFog:{value:new T.Color()},uDen:{value:.008}},
+  vertexShader:'uniform float uTime;varying vec3 vW;varying vec3 vN;varying float vH;void main(){vec3 p=position;float a=p.x*.16+uTime*.9,b=p.z*.23+uTime*1.2,c=(p.x+p.z)*.07+uTime*.5;float h=.22*sin(a)+.14*sin(b)+.26*sin(c);p.y=h;vH=h;float dx=.22*.16*cos(a)+.26*.07*cos(c),dz=.14*.23*cos(b)+.26*.07*cos(c);vN=normalize(vec3(-dx,1.,-dz));vW=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+  fragmentShader:'uniform float uTime;uniform vec3 uDeep;uniform vec3 uShal;uniform vec3 uSky;uniform vec3 uSun;uniform vec3 uFog;uniform float uDen;varying vec3 vW;varying vec3 vN;varying float vH;void main(){vec3 N=normalize(vN);N.xz+=.07*vec2(sin(vW.x*1.7+uTime*1.6+vW.z*.6),cos(vW.z*1.9-uTime*1.3+vW.x*.5));N=normalize(N);vec3 V=cameraPosition-vW;float dist=length(V);V/=dist;vec3 col;float al;if(gl_FrontFacing){float fr=pow(1.-max(dot(N,V),0.),3.);col=mix(uDeep,uShal,smoothstep(-.4,.5,vH));col=mix(col,uSky,clamp(fr,0.,1.)*.75);col+=vec3(1.,.93,.75)*pow(max(dot(reflect(-uSun,N),V),0.),110.)*1.1;al=mix(.74,.97,clamp(fr*1.6,0.,1.));}else{float up=pow(max(dot(-N,V),0.),1.6);float ca=sin(vW.x*1.3+uTime*1.1)*sin(vW.z*1.5-uTime*.9)+sin((vW.x-vW.z)*.9+uTime*.7);col=mix(vec3(.05,.30,.40),vec3(.55,.90,.92),up)+vec3(.1,.16,.15)*smoothstep(.6,1.6,ca);al=1.;}float f=1.-exp(-pow(dist*uDen,2.));gl_FragColor=vec4(mix(col,uFog,f),al);}'});
+const sea=new T.Mesh(seaGeo,seaMat);sea.frustumCulled=false;sea.renderOrder=3;scene.add(sea);
+
+/* nuages de points révélés par les drones */
+function cloud(x0,x1,z0,z1,step,colFn,lift){
+  const p=[],c=[],cc=new T.Color();
+  for(let x=x0;x<=x1;x+=step)for(let z=z0;z<=z1;z+=step){const y=H(x,z);p.push(x,y+lift,z);colFn(y,cc);c.push(cc.r,cc.g,cc.b);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,vertexColors:true,
+    uniforms:{uX:{value:-99},uSize:{value:60*dpr},uVis:{value:1}},
+    vertexShader:'uniform float uX;uniform float uSize;varying vec3 vC;varying float vA;void main(){vC=color;vA=step(position.x,uX)*(1.-smoothstep(uX-1.5,uX,position.x)*.0);vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=uSize/max(-mv.z,1.);gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform float uVis;varying vec3 vC;varying float vA;void main(){vec2 q=gl_PointCoord-.5;if(dot(q,q)>.25)discard;gl_FragColor=vec4(vC,vA*uVis*.9);}'});
+  const pts=new T.Points(g,m);pts.renderOrder=2;scene.add(pts);return m;
+}
+const lidar=cloud(-22,22,-21,3,small?.8:.6,(y,c)=>c.setHSL(.62-Math.min(1,Math.max(0,(y+.5)/5))*.62,.85,.58),.06);
+const sonar=cloud(-22,22,6,19,small?.75:.55,(y,c)=>c.setHSL(Math.min(1,Math.max(0,(-y-1)/9))*.72,.9,.55),.08);
+
+/* faisceaux (laser drone, sondeur multifaisceau) */
+function fan(color){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.frustumCulled=false;m.renderOrder=4;scene.add(m);return g;}
+const beamG=fan(0x7ff3ff),sonarG=fan(0xffb37a);
+function setFan(g,a,b,c){const p=g.attributes.position.array;p.set([a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z]);g.attributes.position.needsUpdate=true;}
+
+/* drone aérien */
+const drone=new T.Group();drone.scale.setScalar(1.5);scene.add(drone);
+mesh(new T.BoxGeometry(.9,.26,.9),0x1d2b33,0,0,0,drone);
+mesh(new T.BoxGeometry(.5,.12,.5),0xff8a3d,0,.18,0,drone);
+const a1=mesh(new T.BoxGeometry(2.4,.08,.12),0x26353e,0,0,0,drone);a1.rotation.y=Math.PI/4;
+const a2=mesh(new T.BoxGeometry(2.4,.08,.12),0x26353e,0,0,0,drone);a2.rotation.y=-Math.PI/4;
+const rotors=[];[[.85,.85],[-.85,.85],[.85,-.85],[-.85,-.85]].forEach(([x,z])=>{
+  mesh(new T.CylinderGeometry(.08,.08,.18,6),0x111a20,x,.1,z,drone);
+  const r=mesh(new T.BoxGeometry(1,.02,.1),0xdfe8ec,x,.2,z,drone);rotors.push(r);
+  mesh(new T.SphereGeometry(.05,6,4),new T.MeshBasicMaterial({color:z>0?0xff4d3d:0x3dff8a}),x,-.06,z,drone);});
+mesh(new T.BoxGeometry(.28,.24,.28),0x0d151a,0,-.26,.1,drone);
+mesh(new T.CylinderGeometry(.08,.08,.06,8),new T.MeshBasicMaterial({color:0x4fd1e0}),0,-.3,.25,drone).rotation.x=Math.PI/2;
+
+/* drone de surface bathymétrique */
+const usv=new T.Group();usv.scale.setScalar(1.35);scene.add(usv);
+[-.55,.55].forEach(z=>{const h=mesh(new T.CylinderGeometry(.22,.22,2.6,10),0xff8a3d,0,0,z,usv);h.rotation.z=Math.PI/2;
+  const n=mesh(new T.ConeGeometry(.22,.5,10),0xff8a3d,1.55,0,z,usv);n.rotation.z=-Math.PI/2;});
+mesh(new T.BoxGeometry(1.6,.12,1.4),0xeef2f2,0,.28,0,usv);
+mesh(new T.BoxGeometry(.8,.35,.8),0x1d2b33,-.2,.5,0,usv);
+mesh(new T.CylinderGeometry(.03,.03,1.2,5),0xdddddd,.4,.95,0,usv);
+mesh(new T.CylinderGeometry(.22,.22,.08,12),0xf2f7f6,.4,1.58,0,usv);
+mesh(new T.CylinderGeometry(.12,.16,.3,8),0x0d151a,0,-.3,0,usv);
+
+/* poste de calcul sur la plage */
+const LX=5,LZ=-8,LY=H(LX,LZ);
+const desk=new T.Group();desk.position.set(LX,LY,LZ);desk.rotation.y=-.3;scene.add(desk);
+mesh(new T.BoxGeometry(2.4,.06,1.3),0xb98a5a,0,.95,0,desk);
+[[-1.05,-.55],[1.05,-.55],[-1.05,.55],[1.05,.55]].forEach(([x,z])=>mesh(new T.CylinderGeometry(.04,.04,.95,5),0x6b5038,x,.47,z,desk));
+mesh(new T.BoxGeometry(1.5,.05,1),0x2a3238,0,1.0,.05,desk);
+const sc=document.createElement('canvas');sc.width=320;sc.height=200;const sx=sc.getContext('2d');
+const stex=new T.CanvasTexture(sc);
+const screen=new T.Group();screen.position.set(0,1.02,-.45);screen.rotation.x=-.32;desk.add(screen);
+mesh(new T.BoxGeometry(1.5,1,.04),0x2a3238,0,.5,-.02,screen);
+const sm=mesh(new T.PlaneGeometry(1.4,.9),new T.MeshBasicMaterial({map:stex,fog:true}),0,.5,.005,screen);
+function drawScreen(t){
+  const W=320,Hh=200;sx.fillStyle='#071a26';sx.fillRect(0,0,W,Hh);
+  for(let y=24;y<Hh;y+=6)for(let x=0;x<W;x+=6){
+    const d=(y-24)/(Hh-24),wv=Math.sin(x*.05-t*2+Math.sin(y*.04)*1.5)*.5+.5;
+    const hue=200-d*40+wv*10, l=22+wv*30*(1-d*.4);
+    sx.fillStyle='hsl('+hue+',80%,'+l+'%)';sx.fillRect(x,y,5,5);}
+  sx.fillStyle='#e9d6a8';sx.beginPath();sx.moveTo(0,24);for(let x=0;x<=W;x+=8)sx.lineTo(x,46+Math.sin(x*.03)*8);sx.lineTo(W,24);sx.fill();
+  sx.strokeStyle='rgba(255,255,255,.18)';sx.lineWidth=1;for(let x=0;x<W;x+=20){sx.beginPath();sx.moveTo(x,24);sx.lineTo(x+10,Hh);sx.stroke();}
+  sx.fillStyle='#0d2a38';sx.fillRect(0,0,W,22);sx.fillStyle='#4fd1e0';sx.font='600 13px Inter,Arial';sx.fillText('TELEMAC · XBeach  —  Hs, niveaux, submersion',8,15);
+  sx.fillStyle='#ff8a3d';sx.fillRect(8,Hh-14,60+40*Math.sin(t)+40,6);
+}
+drawScreen(0);
+/* station GNSS / DGPS sur trépied */
+const UPV=new T.Vector3(0,1,0);
+function tripod(x,z){
+  const g=new T.Group();g.position.set(x,H(x,z),z);g.rotation.y=.4;scene.add(g);const head=new T.Vector3(0,1.42,0);
+  for(let i=0;i<3;i++){const a=i*2.094+.3,foot=new T.Vector3(Math.cos(a)*.62,0,Math.sin(a)*.62),d=head.clone().sub(foot),len=d.length();
+    const leg=mesh(new T.CylinderGeometry(.022,.034,len,6),0xd6a93a,0,0,0,g);leg.position.copy(foot).addScaledVector(d,.5);leg.quaternion.setFromUnitVectors(UPV,d.normalize());}
+  mesh(new T.CylinderGeometry(.15,.15,.05,12),0x3a4248,0,1.44,0,g);
+  mesh(new T.BoxGeometry(.2,.09,.2),0x22282c,0,1.51,0,g);
+  mesh(new T.CylinderGeometry(.025,.025,.26,6),0xe2e2e2,0,1.68,0,g);
+  mesh(new T.CylinderGeometry(.21,.23,.07,18),0xf4f4f0,0,1.83,0,g);
+  mesh(new T.SphereGeometry(.18,14,6,0,Math.PI*2,0,Math.PI/2),0xf4f4f0,0,1.86,0,g);
+  mesh(new T.BoxGeometry(.14,.22,.05),0x1d2b33,.2,1.05,.12,g);
+}
+tripod(7.6,-6.4);
+/* station météo et petite éolienne */
+const ws=new T.Group();ws.position.set(9.6,H(9.6,-10.5),-10.5);scene.add(ws);
+mesh(new T.CylinderGeometry(.05,.07,3.5,8),0xdfe4e6,0,1.75,0,ws);
+mesh(new T.BoxGeometry(.32,.42,.18),0xf2f2f0,0,.95,.12,ws);
+const pan=mesh(new T.BoxGeometry(.7,.04,.45),0x1c3a5e,0,1.45,-.25,ws);pan.rotation.x=.7;
+mesh(new T.BoxGeometry(1,.05,.05),0xc9d0d4,0,3.05,0,ws);
+const cups=new T.Group();cups.position.set(.45,3.2,0);ws.add(cups);
+mesh(new T.CylinderGeometry(.02,.02,.2,5),0xc9d0d4,.45,3.1,0,ws);
+for(let i=0;i<3;i++){const arm=new T.Group();arm.rotation.y=i*2.094;cups.add(arm);mesh(new T.BoxGeometry(.24,.015,.015),0xc9d0d4,.12,0,0,arm);
+  const c=mesh(new T.SphereGeometry(.06,8,6,0,Math.PI*2,0,Math.PI/2),0x1d2b33,.24,0,0,arm);c.rotation.z=Math.PI/2;}
+const vane=new T.Group();vane.position.set(-.45,3.18,0);ws.add(vane);
+mesh(new T.BoxGeometry(.4,.02,.02),0x1d2b33,0,0,0,vane);mesh(new T.BoxGeometry(.02,.14,.12),0xff8a3d,-.2,0,0,vane);
+mesh(new T.BoxGeometry(.32,.12,.12),0xf2f2f0,0,3.62,0,ws);
+const rotor=new T.Group();rotor.position.set(.2,3.62,0);ws.add(rotor);
+mesh(new T.SphereGeometry(.07,8,6),0xff8a3d,0,0,0,rotor);
+for(let i=0;i<3;i++){const pv=new T.Group();pv.rotation.x=i*2.094;rotor.add(pv);mesh(new T.BoxGeometry(.02,.75,.08),0xf7f7f5,0,.4,0,pv);}
+/* parasol de chantier */
+mesh(new T.CylinderGeometry(.04,.04,2.6,6),0xeeeeee,LX-1.8,LY+1.3,LZ-.6);
+mesh(new T.ConeGeometry(1.6,.6,8),0xff8a3d,LX-1.8,LY+2.7,LZ-.6);
+
+/* ---- sous l'eau ---- */
+/* récifs en mortier coquillier imprimé 3D : dômes en couches, ouvertures */
+function shellReef(x,z,s){
+  const g=new T.Group();g.position.set(x,H(x,z)-.1,z);g.scale.setScalar(s);g.rotation.y=Math.random()*6;scene.add(g);
+  for(let i=0;i<10;i++){const r=1.6*Math.pow(1-i/11,.55);const t=mesh(new T.TorusGeometry(r,.17,6,22),i%2?0xe6dac2:0xd9ccb2,0,.18+i*.24,0,g);t.rotation.x=Math.PI/2;}
+  mesh(new T.SphereGeometry(.42,10,8),0xe6dac2,0,2.55,0,g);
+  for(let i=0;i<6;i++){const a=i*1.047+.3;mesh(new T.SphereGeometry(.3,8,6),0x1f3436,Math.cos(a)*1.32,.75+(i%2)*.55,Math.sin(a)*1.32,g).scale.set(1,1.2,1);}
+  for(let i=0;i<7;i++){const a=Math.random()*6.28,h=Math.random()*2;mesh(new T.SphereGeometry(.12+Math.random()*.1,6,5),i%2?0x4f8f5a:0xc76a5a,Math.cos(a)*1.45*(1-h/2.6),h+.2,Math.sin(a)*1.45*(1-h/2.6),g);}
+  return g;
+}
+shellReef(-1,22,1);shellReef(2.6,24,.8);shellReef(.4,26.5,1.15);shellReef(-3.4,26,.7);
+/* récifs en bois : pyramides de rondins */
+function woodReef(x,z,s){
+  const g=new T.Group();g.position.set(x,H(x,z),z);g.scale.setScalar(s);g.rotation.y=.4;scene.add(g);
+  for(let L=0;L<4;L++)for(let i=0;i<4-L;i++){
+    const off=(i-(3-L)/2)*.62,lg=mesh(new T.CylinderGeometry(.17,.19,2.9-L*.45,7),L%2?0x7a5534:0x8a6440,0,.2+L*.36,0,g);
+    if(L%2){lg.rotation.x=Math.PI/2;lg.position.x=off;}else{lg.rotation.z=Math.PI/2;lg.position.z=off;}}
+  return g;
+}
+woodReef(5.6,25.2,1);woodReef(8.4,27.6,.85);
+
+/* herbiers, algues : brins qui ondulent */
+const bladeMat=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,
+  uniforms:{uTime:{value:0},uFog:{value:new T.Color()},uDen:{value:.03}},
+  vertexShader:'uniform float uTime;attribute float aH;attribute float aPh;varying vec3 vC;varying float vD;void main(){vec3 p=position;float s=aH*aH;p.x+=sin(uTime*1.1+aPh)*.45*s;p.z+=cos(uTime*.8+aPh*1.3)*.2*s;vC=color*(.55+.45*aH);vec4 mv=modelViewMatrix*vec4(p,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'uniform vec3 uFog;uniform float uDen;varying vec3 vC;varying float vD;void main(){float f=1.-exp(-pow(vD*uDen,2.));gl_FragColor=vec4(mix(vC,uFog,f),1.);}'});
+(function(){
+  const p=[],c=[],h=[],ph=[],cc=new T.Color();
+  function blade(x,z,hgt,w,col){const y=H(x,z)-.05,a=Math.random()*3.14,dx=Math.cos(a)*w,dz=Math.sin(a)*w,f=Math.random()*6.28;
+    const v=[[x-dx,y,z-dz,0],[x+dx,y,z+dz,0],[x,y+hgt,z,1],[x+dx,y,z+dz,0],[x+dx*.3,y+hgt,z+dz*.3,1],[x,y+hgt,z,1]];
+    v.forEach(q=>{p.push(q[0],q[1],q[2]);h.push(q[3]);ph.push(f);c.push(col.r,col.g,col.b);});}
+  const N=small?700:1400;
+  for(let i=0;i<N;i++){const x=3.5+Math.random()*10,z=16+Math.random()*7;if(x>7&&x<9.4&&z>18.3&&z<20.7)continue;
+    cc.setHSL(.3+Math.random()*.06,.55,.32+Math.random()*.1);blade(x,z,.8+Math.random()*.9,.05,cc);}
+  /* plants dans le quadrat */
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let n=0;n<5;n++){cc.setHSL(.29,.7,.45);blade(7.4+i*.55+Math.random()*.1,18.7+j*.55+Math.random()*.1,.45+Math.random()*.3,.04,cc);}
+  /* forêts d'algues brunes autour des récifs */
+  for(let i=0;i<(small?40:80);i++){const a=Math.random()*6.28,r=2.5+Math.random()*4,x=-1+Math.cos(a)*r,z=24+Math.sin(a)*r*.6;
+    for(let n=0;n<4;n++){cc.setHSL(.1+Math.random()*.04,.55,.3);blade(x+Math.random()*.3,z+Math.random()*.3,1.6+Math.random()*1.8,.12,cc);}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));
+  g.setAttribute('aH',new T.Float32BufferAttribute(h,1));g.setAttribute('aPh',new T.Float32BufferAttribute(ph,1));
+  const m=new T.Mesh(g,bladeMat);m.frustumCulled=false;scene.add(m);
+})();
+/* quadrat de plantation */
+(function(){const y=H(8.2,19.5)+.06,q=0xf2f7f6;
+  [[8.2,18.3,0],[8.2,20.7,0],[7,19.5,1],[9.4,19.5,1]].forEach(([x,z,r])=>{const b=mesh(new T.CylinderGeometry(.05,.05,2.4,6),q,x,y,z);b.rotation.set(r?Math.PI/2:0,0,r?0:Math.PI/2);});})();
+
+/* plongeur qui plante */
+const diver=new T.Group();diver.scale.setScalar(1.25);scene.add(diver);
+const suit=0x14303c;
+mesh(new T.BoxGeometry(1.25,.4,.56),suit,0,0,0,diver);
+mesh(new T.BoxGeometry(.45,.41,.57),0xff8a3d,.25,0,0,diver);
+mesh(new T.SphereGeometry(.25,10,8),suit,.86,.06,0,diver);
+mesh(new T.BoxGeometry(.1,.17,.32),0xbff3ea,1.08,.08,0,diver);
+mesh(new T.CylinderGeometry(.15,.15,.9,8),0xf2d24b,-.02,.36,0,diver).rotation.z=Math.PI/2;
+const armL=mesh(new T.BoxGeometry(.75,.12,.12),suit,.8,-.3,.24,diver);armL.rotation.z=-.9;
+const armR=mesh(new T.BoxGeometry(.75,.12,.12),suit,.8,-.3,-.24,diver);armR.rotation.z=-.9;
+function leg(z){const p=new T.Group();p.position.set(-.62,0,z);diver.add(p);mesh(new T.BoxGeometry(1.05,.16,.17),suit,-.52,0,0,p);mesh(new T.BoxGeometry(.7,.04,.3),0x4fd1e0,-1.36,0,0,p);return p;}
+const legA=leg(.15),legB=leg(-.15);
+diver.rotation.set(0,Math.PI*.85,-.45);
+const DX=7.2,DZ=17.6,DY=H(DX,DZ)+1.3;diver.position.set(DX,DY,DZ);
+const bubbles=[],bm=new T.MeshBasicMaterial({color:0xd6fbf5,transparent:true,opacity:.7});
+for(let i=0;i<16;i++){const b=new T.Mesh(new T.SphereGeometry(.07,6,5),bm);b.userData.ph=i/16;scene.add(b);bubbles.push(b);}
+
+/* poissons autour des récifs */
+const P=new T.Vector3(),Q=new T.Vector3(),D=new T.Vector3(),S=new T.Vector3(),U=new T.Vector3(),V=new T.Vector3(),UP=new T.Vector3(0,1,0);
+const FN=small?50:100,fish=[],fPos=new Float32Array(FN*27),fCol=new Float32Array(FN*27),fc=[[.85,.94,.92],[.31,.82,.88],[1,.54,.24],[.95,.85,.3]];
+for(let i=0;i<FN;i++){fish.push({R:1.8+Math.random()*5,sp:(.22+Math.random()*.2)*(i%6===0?-1:1),ph:Math.random()*6.28,hy:-7.4+Math.random()*3,q:Math.random()*6.28,s:.5+Math.random()*.6,cx:i%3===0?-8:0});
+  const c=fc[i%9===0?2:(i%5===0?3:i%2)];for(let j=0;j<9;j++)fCol.set(c,i*27+j*3);}
+const fGeo=new T.BufferGeometry();fGeo.setAttribute('position',new T.BufferAttribute(fPos,3));fGeo.setAttribute('color',new T.BufferAttribute(fCol,3));
+const fMesh=new T.Mesh(fGeo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));fMesh.frustumCulled=false;scene.add(fMesh);
+const put=(i,v)=>{fPos[i]=v.x;fPos[i+1]=v.y;fPos[i+2]=v.z;};
+function fishAt(f,t,o){const a=t*f.sp+f.ph;o.set(f.cx+Math.cos(a)*f.R,f.hy+Math.sin(a*1.7+f.q)*.5,24+Math.sin(a)*f.R*.6);}
+function updateFish(t){for(let i=0;i<FN;i++){const f=fish[i],o=i*27,s=f.s;fishAt(f,t,P);fishAt(f,t+.05,Q);
+  D.subVectors(Q,P).normalize();S.crossVectors(D,UP).normalize();U.crossVectors(S,D);const w=Math.sin(t*9+f.q)*.09*s;
+  const nose=P.clone().addScaledVector(D,.34*s),top=P.clone().addScaledVector(U,.13*s),bot=P.clone().addScaledVector(U,-.13*s);
+  const tj=P.clone().addScaledVector(D,-.26*s).addScaledVector(S,w*.5),t1=P.clone().addScaledVector(D,-.46*s).addScaledVector(U,.13*s).addScaledVector(S,w),t2=P.clone().addScaledVector(D,-.46*s).addScaledVector(U,-.13*s).addScaledVector(S,w);
+  put(o,nose);put(o+3,top);put(o+6,bot);put(o+9,top);put(o+12,bot);put(o+15,tj);put(o+18,tj);put(o+21,t1);put(o+24,t2);}
+  fGeo.attributes.position.needsUpdate=true;}
+
+/* particules */
+const PN=small?600:1300,pp=new Float32Array(PN*3);
+for(let i=0;i<PN;i++){pp[i*3]=(Math.random()-.5)*60;pp[i*3+1]=-.8-Math.random()*11;pp[i*3+2]=8+Math.random()*34;}
+const plGeo=new T.BufferGeometry();plGeo.setAttribute('position',new T.BufferAttribute(pp,3));
+const plMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uTime:{value:0},uSize:{value:28*dpr},uVis:{value:0}},
+  vertexShader:'uniform float uTime;uniform float uSize;varying float vD;void main(){vec3 p=position;p.y+=sin(uTime*.35+p.x*1.3)*.35;p.x+=sin(uTime*.22+p.z*.6)*.5;vec4 mv=modelViewMatrix*vec4(p,1.);vD=-mv.z;gl_PointSize=uSize/max(vD,1.);gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'uniform float uVis;varying float vD;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(.62,.95,.9,(1.-r*4.)*exp(-pow(vD*.05,2.))*uVis*.6);}'});
+const plankton=new T.Points(plGeo,plMat);scene.add(plankton);
+
+/* structure de mesure au fond : ADCP + capteurs RBR */
+(function(){const x=12.6,z=24.2,g=new T.Group();g.position.set(x,H(x,z),z);g.rotation.y=.5;scene.add(g);const st=0xb8c4ca;
+  [[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]].forEach(([a,b])=>{mesh(new T.CylinderGeometry(.04,.05,1.1,6),st,a,.55,b,g);mesh(new T.BoxGeometry(.3,.12,.3),0x3c4448,a,.06,b,g);});
+  [[0,1.1,-.8,1.6,0],[0,1.1,.8,1.6,0],[-.8,1.1,0,1.6,1],[.8,1.1,0,1.6,1],[0,.35,-.8,1.6,0],[0,.35,.8,1.6,0]].forEach(([a,y,b,l,r])=>{const m=mesh(new T.CylinderGeometry(.035,.035,l,6),st,a,y,b,g);if(r)m.rotation.x=Math.PI/2;else m.rotation.z=Math.PI/2;});
+  mesh(new T.CylinderGeometry(.2,.2,.6,12),0xffd23a,0,.75,0,g);
+  for(let i=0;i<4;i++){const t=mesh(new T.CylinderGeometry(.07,.07,.08,8),0x1d2b33,Math.cos(i*1.571)*.12,1.08,Math.sin(i*1.571)*.12,g);t.rotation.set(Math.sin(i*1.571)*.35,0,-Math.cos(i*1.571)*.35);}
+  [[-.8,.75],[.8,.75]].forEach(([a,y])=>{const r=mesh(new T.CylinderGeometry(.07,.07,.65,10),0x15191c,a,y,0,g);r.rotation.x=Math.PI/2;
+    mesh(new T.CylinderGeometry(.075,.075,.08,10),0x9aa4aa,a,y,.33,g).rotation.x=Math.PI/2;});
+  mesh(new T.CylinderGeometry(.008,.008,2.2,4),0xecdcc0,.8,2.2,.8,g);mesh(new T.SphereGeometry(.15,8,6),0xff8a3d,.8,3.35,.8,g);
+})();
+/* bouée houlographique amarrée */
+const wb=new T.Group();wb.position.set(11.2,0,20.5);scene.add(wb);
+mesh(new T.SphereGeometry(.62,14,10),0xffd23a,0,0,0,wb);
+mesh(new T.CylinderGeometry(.64,.64,.12,16),0xff8a3d,0,.05,0,wb);
+mesh(new T.CylinderGeometry(.02,.02,.7,5),0xdddddd,0,.85,0,wb);
+mesh(new T.SphereGeometry(.05,6,5),new T.MeshBasicMaterial({color:0xffee88}),0,1.22,0,wb);
+const WBD=-H(11.2,20.5);mesh(new T.CylinderGeometry(.012,.012,WBD,4),0xecdcc0,11.2,-WBD/2-.4,20.5);
+mesh(new T.BoxGeometry(.5,.3,.5),0x3c4448,11.2,-WBD+.1,20.5);
+
+/* corail, photogrammétrie et ROV */
+const CX=-8,CZ=17,CY=H(CX,CZ),CC=new T.Vector3(CX,CY+1.1,CZ);
+const coral=new T.Group();scene.add(coral);const cpts=[];
+function branch(p,dir,len,r,depth,col){
+  const end=p.clone().addScaledVector(dir,len),m=mesh(new T.CylinderGeometry(r*.72,r,len,6),col,0,0,0,coral);
+  m.position.copy(p).addScaledVector(dir,len/2);m.quaternion.setFromUnitVectors(UPV,dir);
+  for(let k=0;k<7;k++){const q=p.clone().lerp(end,Math.random());cpts.push(q.x+(Math.random()-.5)*r*2.2,q.y+(Math.random()-.5)*r*2.2,q.z+(Math.random()-.5)*r*2.2);}
+  if(depth>0){for(let i=0;i<2;i++){const d=dir.clone().add(new T.Vector3((Math.random()-.5)*1.2,Math.random()*.35,(Math.random()-.5)*1.2)).normalize();branch(end,d,len*.74,r*.72,depth-1,col);}}
+  else mesh(new T.SphereGeometry(r*.95,6,5),0xffe2d2,end.x,end.y,end.z,coral);
+}
+for(let i=0;i<6;i++){const a=i*1.047+.2;branch(new T.Vector3(CX+Math.cos(a)*.3,CY-.05,CZ+Math.sin(a)*.3),new T.Vector3(Math.cos(a)*.4,1,Math.sin(a)*.4).normalize(),.85,.13,3,i%2?0xff7f6b:0xf28fb0);}
+{const b=mesh(new T.IcosahedronGeometry(.6,1),0xd8b46a,CX+1.6,CY+.15,CZ+.7,coral);b.scale.set(1,.65,1);
+ mesh(new T.CylinderGeometry(.08,.12,.5,6),0x9c8a6a,CX-1.5,CY+.2,CZ-.4,coral);const tb=mesh(new T.CylinderGeometry(.6,.52,.08,14),0xa98bbf,CX-1.5,CY+.5,CZ-.4,coral);tb.rotation.z=.08;}
+/* nuage de points photogrammétrique */
+const cpN=cpts.length/3,cpR=new Float32Array(cpN);for(let i=0;i<cpN;i++)cpR[i]=Math.random();
+const cpGeo=new T.BufferGeometry();cpGeo.setAttribute('position',new T.Float32BufferAttribute(cpts,3));cpGeo.setAttribute('aR',new T.BufferAttribute(cpR,1));
+const cpMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uP:{value:0},uSize:{value:34*dpr}},
+  vertexShader:'attribute float aR;uniform float uP;uniform float uSize;varying float vA;void main(){vA=step(aR,uP)*(.55+.45*smoothstep(uP-.08,uP,aR));vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=uSize/max(-mv.z,1.);gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'varying float vA;void main(){vec2 q=gl_PointCoord-.5;if(dot(q,q)>.25)discard;gl_FragColor=vec4(.55,.98,1.,vA*.85);}'});
+scene.add(new T.Points(cpGeo,cpMat));
+/* positions de prise de vue (pyramides de caméra) */
+const shots=[],shotMat=[];
+for(let ring=0;ring<2;ring++)for(let i=0;i<12;i++){
+  const a=i/12*Math.PI*2,pos=new T.Vector3(CX+Math.cos(a)*2.3,CY+.7+ring*1.1,CZ+Math.sin(a)*2.3);
+  const g=new T.ConeGeometry(.2,.32,4,1,true);g.rotateX(-Math.PI/2);g.translate(0,0,.16);
+  const m=new T.LineBasicMaterial({color:0x7ff3ff,transparent:true,opacity:.2});
+  const l=new T.LineSegments(new T.EdgesGeometry(g),m);l.position.copy(pos);l.lookAt(CC);scene.add(l);shots.push({a,ring,last:-9});shotMat.push(m);
+}
+/* caisson photo avec flashs, en orbite autour du corail */
+const rig=new T.Group();scene.add(rig);
+mesh(new T.BoxGeometry(.36,.26,.3),0x15191c,0,0,0,rig);
+mesh(new T.CylinderGeometry(.11,.11,.08,12),0x7ff3ff,0,0,.18,rig).rotation.x=Math.PI/2;
+const strobes=[];[-1,1].forEach(sx=>{const arm=mesh(new T.BoxGeometry(.04,.04,.4),0x9aa4aa,sx*.3,.15,.05,rig);arm.rotation.z=sx*.4;
+  const st=mesh(new T.CylinderGeometry(.08,.08,.05,10),new T.MeshBasicMaterial({color:0xffffff}),sx*.42,.25,.22,rig);st.rotation.x=Math.PI/2;strobes.push(st);});
+const flash=new T.PointLight(0xdffaff,0,6);rig.add(flash);
+/* ROV */
+const rov=new T.Group();rov.position.set(-5.6,CY+2.5,15.6);scene.add(rov);
+mesh(new T.BoxGeometry(1.2,.32,.85),0xffc93a,0,.2,0,rov);
+mesh(new T.BoxGeometry(1.15,.36,.8),0x1d2b33,0,-.15,0,rov);
+[[.55,.4],[-.55,.4],[.55,-.4],[-.55,-.4]].forEach(([x,z])=>{const t=mesh(new T.CylinderGeometry(.09,.09,.28,10),0x0d151a,x,-.15,z,rov);t.rotation.x=Math.PI/2;});
+mesh(new T.CylinderGeometry(.08,.08,.22,10),0x0d151a,0,.05,0,rov);
+mesh(new T.SphereGeometry(.13,10,8),0x7ff3ff,0,-.12,.45,rov);
+[-.38,.38].forEach(x=>mesh(new T.SphereGeometry(.07,8,6),new T.MeshBasicMaterial({color:0xfff6d8}),x,-.12,.44,rov));
+{const cg=new T.ConeGeometry(.9,3.2,18,1,true);cg.rotateX(-Math.PI/2);cg.translate(0,0,1.75);
+ const beam=new T.Mesh(cg,new T.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:.08,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));
+ beam.position.set(0,-.12,.45);rov.add(beam);}
+rov.lookAt(CC.x,CC.y+.4,CC.z);
+{const top=new T.Vector3(-4,0,12),bot=rov.position.clone(),d=top.clone().sub(bot),len=d.length();
+ const teth=mesh(new T.CylinderGeometry(.015,.015,len,4),0xffd84a,0,0,0);teth.position.copy(bot).addScaledVector(d,.5);teth.quaternion.setFromUnitVectors(UPV,d.normalize());}
+
+/* le voilier */
+const boat=new T.Group();boat.position.set(-12,0,25);boat.scale.setScalar(1.5);boat.rotation.y=.5;scene.add(boat);
+(function(){const hs=new T.Shape();hs.moveTo(-2.3,-.55);hs.lineTo(1.1,-.68);hs.lineTo(2.7,0);hs.lineTo(1.1,.68);hs.lineTo(-2.3,.55);hs.closePath();
+  const hull=new T.Mesh(new T.ExtrudeGeometry(hs,{depth:.75,bevelEnabled:false}),mat(0xf3ead8));hull.rotation.x=Math.PI/2;hull.position.y=.5;boat.add(hull);
+  const hs2=new T.Shape();hs2.moveTo(-2.32,-.57);hs2.lineTo(1.1,-.7);hs2.lineTo(2.74,0);hs2.lineTo(1.1,.7);hs2.lineTo(-2.32,.57);hs2.closePath();
+  const band=new T.Mesh(new T.ExtrudeGeometry(hs2,{depth:.14,bevelEnabled:false}),mat(0x0d5a73));band.rotation.x=Math.PI/2;band.position.y=.56;boat.add(band);
+  mesh(new T.BoxGeometry(1.5,.32,.8),0xecdcc0,-.3,.66,0,boat);
+  mesh(new T.CylinderGeometry(.045,.055,5.6,6),0x9aa4aa,.35,3.3,0,boat);
+  function tri(pts,c){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(pts),3));g.computeVertexNormals();
+    boat.add(new T.Mesh(g,new T.MeshPhongMaterial({color:c,side:T.DoubleSide,flatShading:true,shininess:4})));}
+  tri([.25,.95,0,.25,5.9,0,-2.25,.95,.18],0xf2f7f6);tri([.5,5.6,0,.5,.85,0,2.65,.6,-.12],0xf1dfb8);
+  mesh(new T.BoxGeometry(.3,.5,.3),0xff8a3d,-1.6,.8,.1,boat);mesh(new T.SphereGeometry(.14,8,6),0xc98f62,-1.6,1.15,.1,boat);
+})();
+
+/* vidéo de simulation : sur l'écran du portable puis en plein écran */
+const simEl=document.getElementById('sim'),vid=document.getElementById('simv');let vtex=null;
+function wantVideo(on){if(reduce)return;if(on){if(vid.paused)vid.play().catch(()=>{});}else if(!vid.paused)vid.pause();}
+/* position de la caméra devant l'écran */
+scene.updateMatrixWorld(true);const SCR=new T.Vector3(),SQ=new T.Quaternion();sm.getWorldPosition(SCR);sm.getWorldQuaternion(SQ);
+const SN=new T.Vector3(0,0,1).applyQuaternion(SQ);
+const ea=anchors.find(a=>a.el.id==='ecran');if(ea)ea.v=[SCR.x+SN.x*.5,SCR.y+SN.y*.5,SCR.z+SN.z*.5,SCR.x,SCR.y,SCR.z];
+let simOp=0;
+
+/* ---- boucle ---- */
+const cur=target.slice(),look=new T.Vector3();let mx=0,my=0,tx=0,ty=0;
+addEventListener('pointermove',e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5;},{passive:true});
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?68:55;cam.updateProjectionMatrix();measure();}
+addEventListener('resize',()=>{resize();if(reduce)frame(0);});addEventListener('load',()=>{measure();if(reduce)frame(0);});
+setInterval(measure,2000);resize();
+const A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3();
+const t0=performance.now();let tPrev=0,fr=0;
+function frame(now){
+  const t=reduce?14:(now-t0)/1000;computeTarget();
+  const dt=Math.min(.25,Math.max(.001,t-tPrev));tPrev=t;const ks=reduce?1:1-Math.exp(-dt*4.5);
+  for(let i=0;i<6;i++)cur[i]+=(target[i]-cur[i])*ks;
+  mx+=(tx-mx)*.05;my+=(ty-my)*.05;
+  const pk=1-simOp,camY=cur[1]-my*.5*pk;cam.position.set(cur[0]+mx*2.2*pk,camY,cur[2]);look.set(cur[3]+mx*.6*pk,cur[4],cur[5]);cam.lookAt(look);
+  const u=Math.min(1,Math.max(0,(.45-camY)/1.1));
+  bg.copy(horizon).lerp(deepCol,u);renderer.setClearColor(bg,1);scene.fog.color.copy(bg);scene.fog.density=.008+u*.03;
+  skyMat.uniforms.uLow.value.copy(bg);sky.position.copy(cam.position);sky.visible=u<.999;
+  seaMat.uniforms.uFog.value.copy(bg);seaMat.uniforms.uDen.value=.008+u*.014;seaMat.uniforms.uTime.value=t;
+  bladeMat.uniforms.uTime.value=t;bladeMat.uniforms.uFog.value.copy(bg);bladeMat.uniforms.uDen.value=.012+u*.025;
+  plMat.uniforms.uTime.value=t;plMat.uniforms.uVis.value=u;plankton.visible=u>.01;
+
+  /* drone aérien : passes successives le long de la plage */
+  const ph=(t/15)%1,dX=-22+44*ph,dZ=-9+Math.sin(t*.4)*1.5,dY=12.5+Math.sin(t*1.3)*.3;
+  drone.position.set(dX,dY,dZ);drone.rotation.set(Math.sin(t)*.04,0,-.08);rotors.forEach((r,i)=>r.rotation.y=t*30+i);
+  lidar.uniforms.uX.value=dX;
+  setFan(beamG,A.set(dX,dY-.5,dZ),B.set(dX,H(dX,dZ-9)+.1,dZ-9),C.set(dX,H(dX,dZ+9)+.1,dZ+9));
+  /* drone bathymétrique */
+  const ph2=((t+6)/20)%1,uX=-22+44*ph2,uZ=12.5,uY=waveH(uX,uZ,t)*.8;
+  usv.position.set(uX,uY+.1,uZ);usv.rotation.set(Math.sin(t*1.1)*.05,0,Math.sin(t*.9)*.04);
+  sonar.uniforms.uX.value=uX;
+  setFan(sonarG,A.set(uX,uY-.4,uZ),B.set(uX,H(uX,uZ-6)+.1,uZ-6),C.set(uX,H(uX,uZ+6)+.1,uZ+6));
+  /* écran */
+  if(!vtex&&!reduce&&(fr++%3===0)){drawScreen(t);stex.needsUpdate=true;}
+  /* plongeur */
+  diver.position.y=DY+Math.sin(t*.7)*.08;legA.rotation.z=Math.sin(t*1.6)*.18;legB.rotation.z=Math.sin(t*1.6+Math.PI)*.18;
+  armR.rotation.z=-.9+Math.sin(t*2.2)*.15;
+  for(let i=0;i<bubbles.length;i++){const b=bubbles[i],f=(t*.09+b.userData.ph)%1;b.position.set(DX-.6+Math.sin(t*2+i*2.1)*.15,DY+.6+f*(-DY),DZ+.3+Math.cos(t*1.7+i)*.12);b.scale.setScalar(.7+f*2);}
+  boat.position.y=waveH(-12,25,t)*.8;boat.rotation.z=Math.sin(t*.9+1)*.06;boat.rotation.x=Math.sin(t*.7)*.04;
+  {const ra=t*.32;rig.position.set(CX+Math.cos(ra)*1.75,CY+1.25+Math.sin(t*.5)*.55,CZ+Math.sin(ra)*1.75);rig.lookAt(CC);
+   let fl=0;for(let i=0;i<shots.length;i++){const s=shots[i],da=Math.abs(((ra-s.a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
+     const ry=CY+.7+s.ring*1.1;if(da<.06&&Math.abs(rig.position.y-ry)<.5&&t-s.last>3){s.last=t;}
+     const age=t-s.last;shotMat[i].opacity=.18+.8*Math.exp(-age*1.4);if(age<.15)fl=1;}
+   flash.intensity=fl*2.2;strobes.forEach(st=>st.material.color.setScalar(fl?1:.55));
+   cpMat.uniforms.uP.value=Math.min(1,((t*.055)%1.25));
+   rov.position.y=CY+2.5+Math.sin(t*.8)*.12;}
+  rotor.rotation.x=t*7;cups.rotation.y=t*5;vane.rotation.y=Math.sin(t*.6)*.35;
+  wb.position.y=waveH(11.2,20.5,t)*.9;wb.rotation.z=Math.sin(t*1.2)*.12;wb.rotation.x=Math.sin(t*.9)*.08;
+  simOp=Math.min(1,Math.max(0,(1.5-cam.position.distanceTo(SCR))/1.));
+  simEl.style.opacity=simOp.toFixed(3);
+  wantVideo(cam.position.distanceTo(SCR)<16);
+  if(!vtex&&vid.readyState>=2){vtex=new T.VideoTexture(vid);vtex.repeat.set(.648,1);vtex.offset.set(.176,0);sm.material.map=vtex;sm.material.needsUpdate=true;}
+  updateFish(t);updateGauge(camY);if(simOp<.995)renderer.render(scene,cam);
+}
+if(reduce){frame(0);addEventListener('scroll',()=>frame(0),{passive:true});}
+else{(function loop(now){if(!document.hidden)frame(now||performance.now());requestAnimationFrame(loop);})();}
+}
+}
+</script>
+</body></html>
