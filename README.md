@@ -8,4 +8,3 @@ Portfolio immersif en 3D (three.js) : on descend du ciel jusqu'au fond de la mer
 
 Contact : mathieu.soulayrol@gmail.com · +33 7 55 68 96 55
 
-*Scène 3D illustrative : drones, ROV, récifs, corail et herbiers sont dessinés, pas filmés. Vidéo de simulation : tempête à Palavas-les-Flots.*
