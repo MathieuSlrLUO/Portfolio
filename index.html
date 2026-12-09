@@ -547,25 +547,38 @@ function setLang(l){
  setLang((location.hash==='#en'||location.hash==='#film-en')?'en':(location.hash==='#film'?'fr':(saved||'fr')));}
 document.querySelectorAll('.langs button').forEach(b=>b.addEventListener('click',()=>{setLang(b.dataset.set);computeTarget();}));
 
-/* ---- mode film : défilement automatique, continu et fluide (#film, #film-en ou touche F) ---- */
-let film=null;const zoneEcran=document.getElementById('ecran');
+/* ---- mode film : la caméra s'arrête sur chaque section le temps de la lire (#film, #film-en ou touche F) ---- */
+let film=null;
+const filmIds=['profil','drone','modelisation','ecran','bathymetrie','recifs','plongee','photogrammetrie','restauration','large','contact'];
+function filmPlan(){
+  const maxY=document.documentElement.scrollHeight-innerHeight,st=[{y:0,hold:4}];
+  filmIds.forEach(id=>{const el=document.getElementById(id);if(!el)return;const r=el.getBoundingClientRect(),top=r.top+scrollY;
+    let y=id==='contact'?maxY:top+r.height/2-innerHeight/2;y=Math.max(0,Math.min(maxY,y));
+    let hold=4;
+    if(id==='ecran')hold=9;
+    else{const box=el.querySelector('.plate')||el;const words=[...box.querySelectorAll('[lang='+LANG+']')].map(n=>n.innerText).join(' ').split(/\s+/).filter(Boolean).length||box.innerText.split(/\s+/).length;
+      hold=Math.max(5,Math.min(12,words/4));}
+    st.push({y,hold});});
+  return st;
+}
 function stopFilm(){film=null;root.classList.remove('filming');}
 function startFilm(){
   if(film)return;root.classList.add('filming');window.scrollTo({top:0,behavior:'instant'});
-  film={y:0,last:null,hold:2.2,paused:false};requestAnimationFrame(filmStep);
+  film={st:filmPlan(),i:0,phase:'hold',t:0,last:null,paused:false};requestAnimationFrame(filmStep);
 }
 function filmStep(now){
   if(!film)return;
   if(film.last===null)film.last=now;
   const dt=Math.min(.05,(now-film.last)/1000);film.last=now;
-  if(film.hold>0)film.hold-=dt;
-  else if(!film.paused){
-    const max=document.documentElement.scrollHeight-innerHeight,r=zoneEcran.getBoundingClientRect();
-    const inScreen=r.top<innerHeight*.5&&r.bottom>innerHeight*.5;
-    const ramp=Math.min(1,.2+film.y/(innerHeight*.6),.12+(max-film.y)/(innerHeight*.8));
-    film.y=Math.min(max,film.y+innerHeight*.42*(inScreen?.3:1)*ramp*dt);
-    window.scrollTo({top:film.y,behavior:'instant'});
-    if(film.y>=max-.5){setTimeout(stopFilm,2500);film.paused=true;}
+  if(!film.paused){
+    film.t+=dt;const cur=film.st[film.i],nxt=film.st[film.i+1];
+    if(film.phase==='hold'){
+      if(film.t>=cur.hold){if(!nxt){stopFilm();return;}film.phase='move';film.t=0;film.dur=Math.max(2.8,Math.min(5.5,Math.abs(nxt.y-cur.y)/innerHeight*1.7));}
+    }else{
+      const k=Math.min(1,film.t/film.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+      window.scrollTo({top:cur.y+(nxt.y-cur.y)*e,behavior:'instant'});
+      if(k>=1){film.i++;film.phase='hold';film.t=0;}
+    }
   }
   requestAnimationFrame(filmStep);
 }
